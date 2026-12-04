@@ -247,6 +247,58 @@ function a4Board(){let board=document.querySelector('.board'),lanes=[0,1,2,3].ma
 const a4render=render;render=function(){if(silent||!G)return;a4render();a4Board()};MahjongEngine.connect({changed:render});window.visualViewport?.removeEventListener('resize',a4render);window.visualViewport?.addEventListener('resize',render);
 
 
+/* 07d-alpha5.js */
+// Alpha 5: mobile-only winning tile, ready hint and dialog presentation.
+const a5style=document.createElement('style');
+a5style.textContent=`
+#mobileResult .rotate .tile.a5horizontal{position:static;transform:none;width:var(--a3resultH,30px);height:var(--a3resultW,22px);outline:2px solid #d8ae50;outline-offset:-2px;display:block;overflow:hidden}
+#mobileResult .rotate .tile.a5horizontal .face{width:100%;height:100%;display:block}
+#hint.a5ready{overflow-x:auto;text-overflow:clip;scrollbar-width:none;color:#f9e1a1}
+#hint.a5ready::-webkit-scrollbar{display:none}
+#ruleDialog[open]{width:min(760px,calc(100vw - var(--sl) - var(--sr) - 20px))!important;height:min(520px,calc(var(--usable-h) - 20px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;overflow:hidden;padding:10px!important;color:#223d33}
+#ruleDialog .a5ruleHead{margin:0;padding:0 2px 6px;border-bottom:1px solid #c5d4ca;font-size:16px}
+#ruleDialog .a5ruleBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 3px}
+#ruleDialog .a5ruleBody h3{font-size:14px;margin:10px 0 5px}
+#ruleDialog .a5ruleBody p{font-size:12px;line-height:1.5;margin:5px 0}
+#ruleDialog #matchRules label{display:flex!important;align-items:center;justify-content:space-between;border-bottom:1px solid #dce7de;min-height:30px;gap:8px}
+#ruleDialog input[type=number]{font:inherit;border:1px solid #adc5b8;border-radius:6px;background:#fff;color:#223d33;padding:4px 6px;width:76px!important}
+dialog input[type=checkbox]{accent-color:#24614f;width:17px;height:17px;vertical-align:middle}
+#ruleDialog input:disabled{opacity:.55}
+#ruleDialog .a5reserved{color:#62766c;background:#edf3ef;border-radius:6px;padding:7px;font-size:12px;line-height:1.8}
+#ruleDialog .a5ruleFoot{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #c5d4ca;padding-top:6px}
+#ruleDialog .a5ruleFoot button,#full>button,#restartDialog button{font:inherit;font-weight:600;min-height:36px;border-radius:7px;background:#e8f1eb;color:#245c4b;border:1px solid #adc5b8;padding:5px 10px}
+#ruleDialog .a5ruleFoot button[data-primary],#restartDialog #restartConfirm{background:#24614f;color:white;border-color:#24614f}
+#ruleDialog .a5ruleFoot button:first-of-type{margin-right:auto}
+#ruleMessage{color:#a83942;font-size:12px;flex-basis:100%}
+#ruleMessage:empty{display:none}
+`;
+document.head.append(a5style);
+document.title='台灣麻將 V2.0 Alpha 5';document.querySelector('header small').textContent='Alpha 5';
+// Convert the original SVG coordinate system, rather than rotating/clipping a CSS tile.
+function a5horizontal(t){
+ const svg=face(t);
+ return svg.replace('viewBox="0 0 100 130"','viewBox="0 0 130 100"').replace(/(<svg[^>]*>)/,'$1<g transform="translate(130 0) rotate(90)">').replace(/(?:<\/svg>)+$/,'</g></svg>');
+}
+function a5readyText(p,hint){let waits=[...new Set(p.wait||[])].map(t=>names[t]).filter(Boolean);return '已聽・自動摸打'+(waits.length?'・聽：'+waits.join('、'):'')+(hint&&!hint.startsWith('已聽')?'｜'+hint:'')}
+const a5rule=$('ruleDialog'),a5head=a5rule.querySelector('h3'),a5foot=a5rule.querySelector('.bar'),a5body=document.createElement('div');
+a5head.classList.add('a5ruleHead');a5head.textContent='自訂桌規 V1.0・下一局生效';
+a5body.className='a5ruleBody';a5head.after(a5body);
+for(let n=a5body.nextSibling;n&&n!==a5foot;){let next=n.nextSibling;if(n.id!=='ruleMessage')a5body.append(n);n=next}
+a5foot.className='a5ruleFoot';a5foot.prepend($('ruleMessage'));a5foot.querySelectorAll('button')[1].dataset.primary='true';
+const a5reserved=a5body.querySelector('div:has(input[disabled])');if(a5reserved){a5reserved.classList.add('a5reserved');a5reserved.insertAdjacentHTML('afterbegin','<strong>功能預留・尚未啟用判定</strong><br>')}
+const a5openRules=openRules;openRules=function(){a5openRules();a5body.scrollTop=0;a5foot.querySelector('button:last-child').focus({preventScroll:true});a5body.scrollTop=0};
+const a5render=render;
+render=function(){
+ if(silent||!G)return;
+ a5render();
+ const p=G.p[0],hint=$('hint');hint.classList.toggle('a5ready',!!p.ready);
+ if(p.ready)hint.textContent=a5readyText(p,G.hint);
+ const r=G.result,winTile=$('result').querySelector('.winsep .rotate .tile');
+ if(r&&!r.draw&&winTile){winTile.classList.add('a5horizontal');winTile.innerHTML=a5horizontal(r.w);winTile.setAttribute('aria-label',names[r.w])}
+};
+MahjongEngine.connect({changed:render});window.visualViewport?.removeEventListener('resize',a5render);window.visualViewport?.addEventListener('resize',render);
+
+
 /* 08-bootstrap.js */
 // V1.7.0 — 07-bootstrap.js
 start(true);window.addEventListener('resize',render);
